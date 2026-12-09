@@ -41,11 +41,404 @@
 
   <style>
     /* Base dark surface and high-contrast typography */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
     html, body {
+      margin: 0;
+      padding: 0;
       font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
       background-color: #090d16;
       color: #f8fafc;
       overflow-x: hidden;
+      min-height: 100vh;
+      line-height: 1.45;
+    }
+
+    /* Hard ceiling on every inline/UI SVG so no icon can ever blow up */
+    svg {
+      max-width: 24px !important;
+      max-height: 24px !important;
+      flex-shrink: 0;
+      display: inline-block;
+    }
+
+    .ui-icon {
+      width: 16px;
+      height: 16px;
+      max-width: 16px !important;
+      max-height: 16px !important;
+      flex-shrink: 0;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      background-color: #fbbf24;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* Self-contained layout and component styles (works with or without external CSS) */
+    .page-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background-color: rgba(13, 20, 36, 0.96);
+      border-bottom: 1px solid #1e293b;
+      backdrop-filter: blur(8px);
+    }
+
+    .container-shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding-left: 16px;
+      padding-right: 16px;
+    }
+
+    @media (min-width: 640px) {
+      .container-shell {
+        padding-left: 24px;
+        padding-right: 24px;
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .container-shell {
+        padding-left: 32px;
+        padding-right: 32px;
+      }
+    }
+
+    .header-inner {
+      padding-top: 16px;
+      padding-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    @media (min-width: 768px) {
+      .header-inner {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .badge-amber {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 10px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 600;
+      background-color: rgba(245, 158, 11, 0.15);
+      color: #fcd34d;
+      border: 1px solid rgba(251, 191, 36, 0.3);
+    }
+
+    .badge-sky {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 10px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 500;
+      background-color: rgba(14, 165, 233, 0.15);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    .page-title {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+
+    @media (min-width: 640px) {
+      .page-title {
+        font-size: 26px;
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .page-title {
+        font-size: 30px;
+      }
+    }
+
+    .page-subtitle {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: #94a3b8;
+      max-width: 760px;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: none;
+      font-size: 13px;
+      font-weight: 600;
+      background-color: #fbbf24;
+      color: #090d16;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      background-color: #fcd34d;
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      background-color: #1e293b;
+      color: #f1f5f9;
+      border: 1px solid #334155;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      background-color: #334155;
+    }
+
+    .main-stack {
+      padding-top: 24px;
+      padding-bottom: 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .card-panel {
+      background-color: #111827;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 18px;
+    }
+
+    @media (min-width: 640px) {
+      .card-panel {
+        padding: 20px;
+      }
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 640px) {
+      .grid-4 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .grid-4 {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 768px) {
+      .grid-3 {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (min-width: 1024px) {
+      .split-grid {
+        grid-template-columns: 7fr 5fr;
+      }
+    }
+
+    .field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+    }
+
+    .field-control {
+      width: 100%;
+      border-radius: 8px;
+      background-color: #090d16;
+      border: 1px solid #334155;
+      color: #f8fafc;
+      font-size: 13px;
+      padding: 9px 12px;
+    }
+
+    .field-control:focus {
+      outline: 2px solid #fbbf24;
+      outline-offset: 1px;
+    }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 8px;
+      background-color: #090d16;
+      border: 1px solid #334155;
+    }
+
+    .mode-btn {
+      padding: 7px 10px;
+      border-radius: 6px;
+      border: none;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .mode-btn-active {
+      background-color: #fbbf24;
+      color: #090d16;
+    }
+
+    .mode-btn-idle {
+      background-color: transparent;
+      color: #cbd5e1;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+    }
+
+    .kpi-value {
+      margin-top: 6px;
+      font-size: 26px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .kpi-sub {
+      margin-top: 4px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .stat-box {
+      border-radius: 8px;
+      background-color: #090d16;
+      border: 1px solid #1e293b;
+      padding: 12px;
+    }
+
+    .table-wrap {
+      overflow: auto;
+      max-height: 420px;
+      border-radius: 8px;
+      border: 1px solid #1e293b;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      text-align: left;
+    }
+
+    table.data-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background-color: #090d16;
+      color: #94a3b8;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 10px 12px;
+    }
+
+    table.data-table tbody td {
+      padding: 10px 12px;
+      border-top: 1px solid rgba(30, 41, 59, 0.8);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background-color: rgba(0, 0, 0, 0.8);
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 880px;
+      border-radius: 16px;
+      background-color: #111827;
+      border: 1px solid #334155;
+      overflow: hidden;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.75);
+    }
+
+    .hidden {
+      display: none !important;
     }
 
     /* Responsive map container sizing */
@@ -103,33 +496,33 @@
 <body class="min-h-screen bg-[#090d16] text-slate-100 antialiased selection:bg-amber-400 selection:text-slate-950">
 
   <!-- Sticky Header with Title, Status Badges, and Utility Actions -->
-  <header class="border-b border-slate-800 bg-[#0d1424]/95 backdrop-blur sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+  <header class="page-header border-b border-slate-800 bg-[#0d1424]/95 backdrop-blur sticky top-0 z-30">
+    <div class="container-shell max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 header-inner flex flex-col md:flex-row md:items-center md:justify-between gap-4">
       <div class="space-y-1">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-400/30">
-            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+        <div class="badge-row flex flex-wrap items-center gap-2">
+          <span class="badge-amber inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-400/30">
+            <span class="status-dot w-2 h-2 rounded-full bg-amber-400"></span>
             BOGOTÁ D.C. • 2026
           </span>
-          <span id="active-period-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-sky-500/15 text-sky-300 border border-sky-400/30">
+          <span id="active-period-badge" class="badge-sky inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-sky-500/15 text-sky-300 border border-sky-400/30">
             Period: Jan–Sep 2026 Baseline
           </span>
         </div>
-        <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-white">
+        <h1 class="page-title text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-white">
           Bogotá 2026 Crime &amp; Security Heat Map
         </h1>
-        <p class="text-xs sm:text-sm text-slate-400 max-w-3xl">
+        <p class="page-subtitle text-xs sm:text-sm text-slate-400 max-w-3xl">
           Interactive visualization of reported security incidents across all 20 Bogotá localidades—comparing total reported volume against per-100k resident rates.
         </p>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2.5">
+      <div class="header-actions flex flex-wrap items-center gap-2.5">
         <button
           id="open-guide-btn"
           type="button"
-          class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-amber-400 text-slate-950 hover:bg-amber-300 active:scale-[0.99] transition shadow-md shadow-amber-500/10 cursor-pointer"
+          class="btn-primary inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-amber-400 text-slate-950 hover:bg-amber-300 active:scale-[0.99] transition shadow-md shadow-amber-500/10 cursor-pointer"
         >
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <svg class="ui-icon w-4 h-4 shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true" style="width:16px;height:16px;max-width:16px;max-height:16px;">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
           </svg>
           Hosting &amp; Data Update Guide
@@ -137,10 +530,10 @@
 
         <label
           for="dataset-file-input"
-          class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 text-slate-100 border border-slate-700 hover:bg-slate-700 transition cursor-pointer"
+          class="btn-secondary inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 text-slate-100 border border-slate-700 hover:bg-slate-700 transition cursor-pointer"
           title="Load a custom CSV or JSON dataset"
         >
-          <svg class="w-4 h-4 shrink-0 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <svg class="ui-icon w-4 h-4 shrink-0 text-sky-400" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="width:16px;height:16px;max-width:16px;max-height:16px;">
             <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
           </svg>
           Load CSV / JSON
@@ -151,7 +544,7 @@
   </header>
 
   <!-- Main Dashboard Workspace -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+  <main class="container-shell main-stack max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
     <!-- Status Banner for Custom Dataset Loads / Errors -->
     <div id="status-banner" class="hidden rounded-xl border border-sky-500/40 bg-sky-950/50 px-4 py-3 text-xs sm:text-sm text-sky-200 flex items-center justify-between gap-3">
@@ -162,44 +555,44 @@
     </div>
 
     <!-- Summary KPI Strip -->
-    <section aria-label="Key Summary Metrics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="rounded-xl bg-[#111827] border border-slate-800 p-4">
-        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Active Metric Total</div>
-        <div id="kpi-total" class="mt-1.5 text-2xl sm:text-3xl font-extrabold text-white">—</div>
-        <div id="kpi-total-sub" class="mt-1 text-xs text-slate-400">Across 20 localidades</div>
+    <section aria-label="Key Summary Metrics" class="grid-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="card-panel rounded-xl bg-[#111827] border border-slate-800 p-4">
+        <div class="kpi-label text-xs font-semibold uppercase tracking-wider text-slate-400">Active Metric Total</div>
+        <div id="kpi-total" class="kpi-value mt-1.5 text-2xl sm:text-3xl font-extrabold text-white">—</div>
+        <div id="kpi-total-sub" class="kpi-sub mt-1 text-xs text-slate-400">Across 20 localidades</div>
       </div>
 
-      <div class="rounded-xl bg-[#111827] border border-slate-800 p-4">
-        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Citywide Rate / 100k</div>
-        <div id="kpi-city-rate" class="mt-1.5 text-2xl sm:text-3xl font-extrabold text-amber-400">—</div>
-        <div id="kpi-city-rate-sub" class="mt-1 text-xs text-slate-400">Population-weighted rate</div>
+      <div class="card-panel rounded-xl bg-[#111827] border border-slate-800 p-4">
+        <div class="kpi-label text-xs font-semibold uppercase tracking-wider text-slate-400">Citywide Rate / 100k</div>
+        <div id="kpi-city-rate" class="kpi-value mt-1.5 text-2xl sm:text-3xl font-extrabold text-amber-400" style="color:#fbbf24;">—</div>
+        <div id="kpi-city-rate-sub" class="kpi-sub mt-1 text-xs text-slate-400">Population-weighted rate</div>
       </div>
 
-      <div class="rounded-xl bg-[#111827] border border-slate-800 p-4">
-        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Highest Intensity Localidad</div>
-        <div id="kpi-top-loc" class="mt-1.5 text-xl sm:text-2xl font-extrabold text-rose-400 truncate">—</div>
-        <div id="kpi-top-loc-sub" class="mt-1 text-xs text-slate-400">—</div>
+      <div class="card-panel rounded-xl bg-[#111827] border border-slate-800 p-4">
+        <div class="kpi-label text-xs font-semibold uppercase tracking-wider text-slate-400">Highest Intensity Localidad</div>
+        <div id="kpi-top-loc" class="kpi-value mt-1.5 text-xl sm:text-2xl font-extrabold text-rose-400 truncate" style="color:#fb7185;">—</div>
+        <div id="kpi-top-loc-sub" class="kpi-sub mt-1 text-xs text-slate-400">—</div>
       </div>
 
-      <div class="rounded-xl bg-[#111827] border border-slate-800 p-4">
-        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Avg. YoY Change</div>
-        <div id="kpi-yoy" class="mt-1.5 text-2xl sm:text-3xl font-extrabold text-emerald-400">—</div>
-        <div id="kpi-yoy-sub" class="mt-1 text-xs text-slate-400">Compared to 2025 window</div>
+      <div class="card-panel rounded-xl bg-[#111827] border border-slate-800 p-4">
+        <div class="kpi-label text-xs font-semibold uppercase tracking-wider text-slate-400">Avg. YoY Change</div>
+        <div id="kpi-yoy" class="kpi-value mt-1.5 text-2xl sm:text-3xl font-extrabold text-emerald-400" style="color:#34d399;">—</div>
+        <div id="kpi-yoy-sub" class="kpi-sub mt-1 text-xs text-slate-400">Compared to 2025 window</div>
       </div>
     </section>
 
     <!-- Metric, View Mode, Reporting Period, and Search Controls -->
-    <section aria-label="Dashboard Controls" class="rounded-xl bg-[#111827] border border-slate-800 p-4 sm:p-5">
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+    <section aria-label="Dashboard Controls" class="card-panel rounded-xl bg-[#111827] border border-slate-800 p-4 sm:p-5">
+      <div class="grid-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
 
         <!-- Incident Metric Selector -->
         <div>
-          <label for="metric-select" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+          <label for="metric-select" class="field-label block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
             Incident Metric
           </label>
           <select
             id="metric-select"
-            class="w-full rounded-lg bg-[#090d16] border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400"
+            class="field-control w-full rounded-lg bg-[#090d16] border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400"
           >
             <option value="hurto_personas">Hurto a Personas / Atracos</option>
             <option value="homicidios">Homicidios / Killings</option>
@@ -209,21 +602,21 @@
 
         <!-- Volume vs Rate / 100k Toggle -->
         <div>
-          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+          <label class="field-label block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
             Measurement View
           </label>
-          <div class="grid grid-cols-2 gap-1.5 p-1 rounded-lg bg-[#090d16] border border-slate-700">
+          <div class="mode-switch grid grid-cols-2 gap-1.5 p-1 rounded-lg bg-[#090d16] border border-slate-700">
             <button
               id="mode-raw-btn"
               type="button"
-              class="py-2 px-2.5 rounded-md text-xs sm:text-sm font-semibold bg-amber-400 text-slate-950 transition cursor-pointer"
+              class="mode-btn mode-btn-active py-2 px-2.5 rounded-md text-xs sm:text-sm font-semibold bg-amber-400 text-slate-950 transition cursor-pointer"
             >
               Total Volume
             </button>
             <button
               id="mode-rate-btn"
               type="button"
-              class="py-2 px-2.5 rounded-md text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition cursor-pointer"
+              class="mode-btn mode-btn-idle py-2 px-2.5 rounded-md text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition cursor-pointer"
             >
               Rate / 100k
             </button>
@@ -232,12 +625,12 @@
 
         <!-- Reporting Window Selector -->
         <div>
-          <label for="period-select" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+          <label for="period-select" class="field-label block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
             2026 Reporting Period
           </label>
           <select
             id="period-select"
-            class="w-full rounded-lg bg-[#090d16] border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400"
+            class="field-control w-full rounded-lg bg-[#090d16] border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400"
           >
             <option value="jan_sep_2026">Jan–Sep 2026 (9-Month Cumulative)</option>
             <option value="h1_2026">H1 2026 (Jan–Jun Half-Year)</option>
@@ -247,7 +640,7 @@
 
         <!-- Localidad / Corridor Search Filter -->
         <div>
-          <label for="search-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+          <label for="search-input" class="field-label block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
             Filter Localidad or Corridor
           </label>
           <div class="relative">
@@ -255,7 +648,7 @@
               id="search-input"
               type="text"
               placeholder="Chapinero, Suba, Kennedy, Calle 26..."
-              class="w-full rounded-lg bg-[#090d16] border border-slate-700 text-slate-100 placeholder-slate-500 text-sm pl-3.5 pr-9 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400"
+              class="field-control w-full rounded-lg bg-[#090d16] border border-slate-700 text-slate-100 placeholder-slate-500 text-sm pl-3.5 pr-9 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400"
             />
             <button
               id="clear-search-btn"
@@ -272,23 +665,23 @@
     </section>
 
     <!-- Main Split: Interactive Map + Localidad Spotlight & Table -->
-    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <section class="split-grid grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
       <!-- Interactive Leaflet Heat Map Panel -->
-      <div class="lg:col-span-7 rounded-xl bg-[#111827] border border-slate-800 p-4 sm:p-5 space-y-4">
+      <div class="card-panel lg:col-span-7 rounded-xl bg-[#111827] border border-slate-800 p-4 sm:p-5 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
-            <h2 id="map-title" class="text-base sm:text-lg font-bold text-white">
+            <h2 id="map-title" class="text-base sm:text-lg font-bold text-white" style="margin:0;">
               Hurto a Personas / Atracos — Total Volume
             </h2>
-            <p class="text-xs text-slate-400">
+            <p class="text-xs text-slate-400" style="margin:4px 0 0;color:#94a3b8;">
               Click any localidad zone or intensity circle on the map—or choose a row in the table—to inspect details.
             </p>
           </div>
           <button
             id="reset-view-btn"
             type="button"
-            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer self-start sm:self-auto"
+            class="btn-secondary px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer self-start sm:self-auto"
           >
             Reset Map View
           </button>
@@ -297,14 +690,14 @@
         <div id="bogota-map" role="region" aria-label="Bogotá 2026 heat map"></div>
 
         <!-- Heat Intensity Legend -->
-        <div class="pt-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-slate-300">
+        <div class="pt-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-slate-300" style="margin-top:12px;">
           <div class="flex items-center gap-2 flex-wrap">
             <span class="font-semibold text-slate-400 uppercase tracking-wider text-[11px]">Heat Scale:</span>
-            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-[#22c55e]"></span> Low</span>
-            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-[#eab308]"></span> Moderate</span>
-            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-[#f97316]"></span> Elevated</span>
-            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-[#ef4444]"></span> High</span>
-            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-[#be123c]"></span> Peak</span>
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-[#22c55e]" style="display:inline-block;width:12px;height:12px;border-radius:2px;background:#22c55e;"></span> Low</span>
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-[#eab308]" style="display:inline-block;width:12px;height:12px;border-radius:2px;background:#eab308;"></span> Moderate</span>
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-[#f97316]" style="display:inline-block;width:12px;height:12px;border-radius:2px;background:#f97316;"></span> Elevated</span>
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-[#ef4444]" style="display:inline-block;width:12px;height:12px;border-radius:2px;background:#ef4444;"></span> High</span>
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-[#be123c]" style="display:inline-block;width:12px;height:12px;border-radius:2px;background:#be123c;"></span> Peak</span>
           </div>
           <div id="legend-range-text" class="text-slate-400 font-medium">
             Scale adapts to active view
@@ -313,85 +706,85 @@
       </div>
 
       <!-- Right Panel: Selected Localidad Spotlight + Full Breakdown Table -->
-      <div class="lg:col-span-5 space-y-6">
+      <div class="lg:col-span-5 space-y-6" style="display:flex;flex-direction:column;gap:20px;">
 
         <!-- Localidad Detail Spotlight -->
-        <div class="rounded-xl bg-[#111827] border border-slate-800 p-4 sm:p-5 space-y-4">
+        <div class="card-panel rounded-xl bg-[#111827] border border-slate-800 p-4 sm:p-5 space-y-4">
           <div class="flex items-start justify-between gap-3">
             <div>
-              <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Selected Localidad</span>
-              <h3 id="detail-name" class="text-xl font-extrabold text-white mt-0.5">Chapinero</h3>
-              <p id="detail-zones" class="text-xs text-slate-400 mt-0.5">Corridors: Carrera 7, Calle 72, Zona Rosa, Quinta Camacho</p>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400" style="color:#fbbf24;">Selected Localidad</span>
+              <h3 id="detail-name" class="text-xl font-extrabold text-white mt-0.5" style="margin:4px 0 0;">Chapinero</h3>
+              <p id="detail-zones" class="text-xs text-slate-400 mt-0.5" style="margin:4px 0 0;color:#94a3b8;">Corridors: Carrera 7, Calle 72, Zona Rosa, Quinta Camacho</p>
             </div>
-            <span id="detail-rank-badge" class="px-2.5 py-1 rounded-md text-xs font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30 shrink-0">
+            <span id="detail-rank-badge" class="px-2.5 py-1 rounded-md text-xs font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30 shrink-0" style="padding:4px 10px;border-radius:6px;background:rgba(244,63,94,0.15);color:#fda4af;border:1px solid rgba(244,63,94,0.3);font-weight:700;font-size:12px;">
               #1 Rank
             </span>
           </div>
 
-          <div class="grid grid-cols-3 gap-2.5">
-            <div class="rounded-lg bg-[#090d16] border border-slate-800 p-3">
-              <div class="text-[11px] text-slate-400">Reported Cases</div>
-              <div id="detail-count" class="text-base sm:text-lg font-bold text-white mt-0.5">—</div>
+          <div class="grid-3 grid grid-cols-3 gap-2.5" style="margin-top:14px;">
+            <div class="stat-box rounded-lg bg-[#090d16] border border-slate-800 p-3">
+              <div class="text-[11px] text-slate-400" style="color:#94a3b8;">Reported Cases</div>
+              <div id="detail-count" class="text-base sm:text-lg font-bold text-white mt-0.5" style="margin-top:4px;font-weight:700;">—</div>
             </div>
-            <div class="rounded-lg bg-[#090d16] border border-slate-800 p-3">
-              <div class="text-[11px] text-slate-400">Rate / 100k</div>
-              <div id="detail-rate" class="text-base sm:text-lg font-bold text-amber-400 mt-0.5">—</div>
+            <div class="stat-box rounded-lg bg-[#090d16] border border-slate-800 p-3">
+              <div class="text-[11px] text-slate-400" style="color:#94a3b8;">Rate / 100k</div>
+              <div id="detail-rate" class="text-base sm:text-lg font-bold text-amber-400 mt-0.5" style="margin-top:4px;font-weight:700;color:#fbbf24;">—</div>
             </div>
-            <div class="rounded-lg bg-[#090d16] border border-slate-800 p-3">
-              <div class="text-[11px] text-slate-400">Population</div>
-              <div id="detail-pop" class="text-base sm:text-lg font-bold text-sky-300 mt-0.5">—</div>
+            <div class="stat-box rounded-lg bg-[#090d16] border border-slate-800 p-3">
+              <div class="text-[11px] text-slate-400" style="color:#94a3b8;">Population</div>
+              <div id="detail-pop" class="text-base sm:text-lg font-bold text-sky-300 mt-0.5" style="margin-top:4px;font-weight:700;color:#7dd3fc;">—</div>
             </div>
           </div>
 
           <!-- Metric Comparison Bars -->
-          <div class="space-y-2.5 pt-2 border-t border-slate-800/80 text-xs">
-            <div class="font-semibold text-slate-300">All Metrics in Localidad (Reported Volume)</div>
-            <div>
-              <div class="flex justify-between text-slate-300 mb-1">
+          <div class="space-y-2.5 pt-2 border-t border-slate-800/80 text-xs" style="margin-top:14px;padding-top:12px;border-top:1px solid #1e293b;">
+            <div class="font-semibold text-slate-300" style="margin-bottom:8px;font-weight:600;">All Metrics in Localidad (Reported Volume)</div>
+            <div style="margin-bottom:10px;">
+              <div class="flex justify-between text-slate-300 mb-1" style="display:flex;justify-content:space-between;margin-bottom:4px;">
                 <span>Hurto a Personas / Atracos</span>
-                <span id="mini-hurto-val" class="font-semibold text-white">—</span>
+                <span id="mini-hurto-val" class="font-semibold text-white" style="font-weight:600;">—</span>
               </div>
-              <div class="h-2 rounded-full bg-slate-800 overflow-hidden">
-                <div id="mini-hurto-bar" class="h-full bg-amber-400 rounded-full transition-all duration-300" style="width:0%"></div>
+              <div class="h-2 rounded-full bg-slate-800 overflow-hidden" style="height:8px;border-radius:9999px;background:#1e293b;overflow:hidden;">
+                <div id="mini-hurto-bar" class="h-full bg-amber-400 rounded-full transition-all duration-300" style="width:0%;height:100%;background:#fbbf24;border-radius:9999px;"></div>
               </div>
             </div>
-            <div>
-              <div class="flex justify-between text-slate-300 mb-1">
+            <div style="margin-bottom:10px;">
+              <div class="flex justify-between text-slate-300 mb-1" style="display:flex;justify-content:space-between;margin-bottom:4px;">
                 <span>Homicidios / Killings</span>
-                <span id="mini-hom-val" class="font-semibold text-white">—</span>
+                <span id="mini-hom-val" class="font-semibold text-white" style="font-weight:600;">—</span>
               </div>
-              <div class="h-2 rounded-full bg-slate-800 overflow-hidden">
-                <div id="mini-hom-bar" class="h-full bg-rose-500 rounded-full transition-all duration-300" style="width:0%"></div>
+              <div class="h-2 rounded-full bg-slate-800 overflow-hidden" style="height:8px;border-radius:9999px;background:#1e293b;overflow:hidden;">
+                <div id="mini-hom-bar" class="h-full bg-rose-500 rounded-full transition-all duration-300" style="width:0%;height:100%;background:#f43f5e;border-radius:9999px;"></div>
               </div>
             </div>
             <div>
-              <div class="flex justify-between text-slate-300 mb-1">
+              <div class="flex justify-between text-slate-300 mb-1" style="display:flex;justify-content:space-between;margin-bottom:4px;">
                 <span>Violencia / Total Alto Impacto</span>
-                <span id="mini-viol-val" class="font-semibold text-white">—</span>
+                <span id="mini-viol-val" class="font-semibold text-white" style="font-weight:600;">—</span>
               </div>
-              <div class="h-2 rounded-full bg-slate-800 overflow-hidden">
-                <div id="mini-viol-bar" class="h-full bg-sky-400 rounded-full transition-all duration-300" style="width:0%"></div>
+              <div class="h-2 rounded-full bg-slate-800 overflow-hidden" style="height:8px;border-radius:9999px;background:#1e293b;overflow:hidden;">
+                <div id="mini-viol-bar" class="h-full bg-sky-400 rounded-full transition-all duration-300" style="width:0%;height:100%;background:#38bdf8;border-radius:9999px;"></div>
               </div>
             </div>
           </div>
         </div>
 
         <!-- Localidad Breakdown Table -->
-        <div class="rounded-xl bg-[#111827] border border-slate-800 p-4 sm:p-5 space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <h3 class="text-base font-bold text-white">Localidad Breakdown Table</h3>
-            <span id="ranking-count-label" class="text-xs text-slate-400">20 localidades</span>
+        <div class="card-panel rounded-xl bg-[#111827] border border-slate-800 p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+            <h3 class="text-base font-bold text-white" style="margin:0;">Localidad Breakdown Table</h3>
+            <span id="ranking-count-label" class="text-xs text-slate-400" style="color:#94a3b8;">20 localidades</span>
           </div>
 
-          <div class="overflow-x-auto max-h-[420px] overflow-y-auto rounded-lg border border-slate-800">
-            <table class="w-full text-left border-collapse text-xs">
+          <div class="table-wrap overflow-x-auto max-h-[420px] overflow-y-auto rounded-lg border border-slate-800">
+            <table class="data-table w-full text-left border-collapse text-xs">
               <thead class="bg-[#090d16] text-slate-400 uppercase tracking-wider text-[10px] sticky top-0 z-10">
                 <tr>
                   <th class="py-2.5 px-3">#</th>
                   <th class="py-2.5 px-3">Localidad</th>
-                  <th id="th-primary-metric" class="py-2.5 px-3 text-right">Volume</th>
-                  <th id="th-secondary-metric" class="py-2.5 px-3 text-right">Rate/100k</th>
-                  <th class="py-2.5 px-3 text-right">YoY</th>
+                  <th id="th-primary-metric" class="py-2.5 px-3 text-right" style="text-align:right;">Volume</th>
+                  <th id="th-secondary-metric" class="py-2.5 px-3 text-right" style="text-align:right;">Rate/100k</th>
+                  <th class="py-2.5 px-3 text-right" style="text-align:right;">YoY</th>
                 </tr>
               </thead>
               <tbody id="breakdown-table-body" class="divide-y divide-slate-800/80 bg-[#0d1424]">
@@ -405,33 +798,33 @@
     </section>
 
     <!-- Data Governance & Methodological Context -->
-    <section aria-label="Data Governance Notes" class="rounded-xl bg-[#111827] border border-slate-800 p-5 sm:p-6 space-y-4">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-800 pb-3">
+    <section aria-label="Data Governance Notes" class="card-panel rounded-xl bg-[#111827] border border-slate-800 p-5 sm:p-6 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-800 pb-3" style="padding-bottom:12px;border-bottom:1px solid #1e293b;margin-bottom:14px;">
         <div>
-          <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Data Governance &amp; Methodology</span>
-          <h2 class="text-lg sm:text-xl font-extrabold text-white">Interpreting Reported Crime Data in Bogotá</h2>
+          <span class="text-xs font-bold uppercase tracking-wider text-sky-400" style="color:#38bdf8;">Data Governance &amp; Methodology</span>
+          <h2 class="text-lg sm:text-xl font-extrabold text-white" style="margin:4px 0 0;">Interpreting Reported Crime Data in Bogotá</h2>
         </div>
-        <span class="text-xs text-slate-400">Reference Portals: datos.gov.co • scj.gov.co • mapas.bogota.gov.co</span>
+        <span class="text-xs text-slate-400" style="color:#94a3b8;">Reference Portals: datos.gov.co • scj.gov.co • mapas.bogota.gov.co</span>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-sm text-slate-300">
-        <div class="rounded-lg bg-[#090d16] border border-slate-800 p-4 space-y-1.5">
-          <h3 class="font-bold text-amber-300">Reported vs. Unreported Incidents</h3>
-          <p class="text-slate-400 leading-relaxed">
+      <div class="grid-3 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-sm text-slate-300">
+        <div class="stat-box rounded-lg bg-[#090d16] border border-slate-800 p-4 space-y-1.5">
+          <h3 class="font-bold text-amber-300" style="margin:0 0 6px;color:#fcd34d;">Reported vs. Unreported Incidents</h3>
+          <p class="text-slate-400 leading-relaxed" style="margin:0;color:#94a3b8;">
             Public crime datasets capture formal police records and complaints (<em>denuncias</em>), not every street theft or <em>atraco</em>. High-frequency street thefts carry substantial underreporting, whereas homicides are captured far more completely.
           </p>
         </div>
 
-        <div class="rounded-lg bg-[#090d16] border border-slate-800 p-4 space-y-1.5">
-          <h3 class="font-bold text-sky-300">Total Volume vs. Per-100k Rate</h3>
-          <p class="text-slate-400 leading-relaxed">
+        <div class="stat-box rounded-lg bg-[#090d16] border border-slate-800 p-4 space-y-1.5">
+          <h3 class="font-bold text-sky-300" style="margin:0 0 6px;color:#7dd3fc;">Total Volume vs. Per-100k Rate</h3>
+          <p class="text-slate-400 leading-relaxed" style="margin:0;color:#94a3b8;">
             Populous residential <em>localidades</em> (such as Suba, Kennedy, and Engativá) generate large raw totals, while central transit, commercial, and nightlife hubs (such as La Candelaria, Los Mártires, Santa Fe, and Chapinero) show elevated rates per 100,000 residents.
           </p>
         </div>
 
-        <div class="rounded-lg bg-[#090d16] border border-slate-800 p-4 space-y-1.5">
-          <h3 class="font-bold text-emerald-300">Privacy &amp; Civic Verification</h3>
-          <p class="text-slate-400 leading-relaxed">
+        <div class="stat-box rounded-lg bg-[#090d16] border border-slate-800 p-4 space-y-1.5">
+          <h3 class="font-bold text-emerald-300" style="margin:0 0 6px;color:#6ee7b7;">Privacy &amp; Civic Verification</h3>
+          <p class="text-slate-400 leading-relaxed" style="margin:0;color:#94a3b8;">
             Aggregating by <em>localidad</em> protects individual privacy and avoids misleading pin-level claims while supporting informed civic discussion. Verify snapshot dates against official SCJ and Datos Abiertos releases.
           </p>
         </div>
@@ -443,16 +836,16 @@
   <!-- Modal Guide for Regular Updates and Free Static Hosting -->
   <div
     id="guide-modal"
-    class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm items-center justify-center p-4 overflow-y-auto"
+    class="modal-backdrop fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm items-center justify-center p-4 overflow-y-auto"
     role="dialog"
     aria-modal="true"
     aria-labelledby="guide-modal-title"
   >
-    <div class="w-full max-w-4xl rounded-2xl bg-[#111827] border border-slate-700 shadow-2xl overflow-hidden my-auto">
-      <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-800 bg-[#0d1424]">
+    <div class="modal-card w-full max-w-4xl rounded-2xl bg-[#111827] border border-slate-700 shadow-2xl overflow-hidden my-auto">
+      <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-800 bg-[#0d1424]" style="display:flex;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid #1e293b;background:#0d1424;">
         <div>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Maintenance &amp; Public Publishing</span>
-          <h2 id="guide-modal-title" class="text-lg sm:text-xl font-extrabold text-white">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400" style="color:#fbbf24;">Maintenance &amp; Public Publishing</span>
+          <h2 id="guide-modal-title" class="text-lg sm:text-xl font-extrabold text-white" style="margin:2px 0 0;">
             Regular Data Updates &amp; Free Public Hosting
           </h2>
         </div>
@@ -460,59 +853,61 @@
           id="close-guide-btn"
           type="button"
           aria-label="Close guide"
-          class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center font-bold cursor-pointer"
+          class="btn-secondary w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center font-bold cursor-pointer"
+          style="width:36px;height:36px;padding:0;justify-content:center;"
         >
           ✕
         </button>
       </div>
 
-      <div class="p-5 sm:p-6 space-y-6 max-h-[80vh] overflow-y-auto text-xs sm:text-sm text-slate-300">
+      <div class="p-5 sm:p-6 space-y-6 max-h-[80vh] overflow-y-auto text-xs sm:text-sm text-slate-300" style="padding:20px 24px;max-height:75vh;overflow-y:auto;">
 
-        <div class="space-y-2">
-          <h3 class="text-base font-bold text-white">1. Regular Data Update Workflow</h3>
-          <ul class="list-disc pl-5 space-y-1.5 text-slate-400">
-            <li><strong class="text-slate-200">Datos Abiertos Colombia (<span class="text-sky-300">datos.gov.co</span>):</strong> Pull updated CSV/JSON exports for <em>Hurto a Personas</em>, <em>Homicidios</em>, and high-impact security series on a regular monthly or quarterly cycle.</li>
-            <li><strong class="text-slate-200">Observatorio SCJ (<span class="text-sky-300">scj.gov.co</span>) &amp; Mapas Bogotá (<span class="text-sky-300">mapas.bogota.gov.co</span>):</strong> Cross-check Bogotá <em>localidad</em> summaries and official bulletins when preparing a fresh snapshot.</li>
-            <li><strong class="text-slate-200">Browser Preview First:</strong> Use <strong>Load CSV / JSON</strong> above to verify your numbers locally before committing updates to your public repository.</li>
+        <div class="space-y-2" style="margin-bottom:20px;">
+          <h3 class="text-base font-bold text-white" style="margin:0 0 8px;">1. Regular Data Update Workflow</h3>
+          <ul class="list-disc pl-5 space-y-1.5 text-slate-400" style="margin:0;padding-left:20px;color:#94a3b8;">
+            <li style="margin-bottom:6px;"><strong class="text-slate-200" style="color:#e2e8f0;">Datos Abiertos Colombia (<span class="text-sky-300" style="color:#7dd3fc;">datos.gov.co</span>):</strong> Pull updated CSV/JSON exports for <em>Hurto a Personas</em>, <em>Homicidios</em>, and high-impact security series on a regular monthly or quarterly cycle.</li>
+            <li style="margin-bottom:6px;"><strong class="text-slate-200" style="color:#e2e8f0;">Observatorio SCJ (<span class="text-sky-300" style="color:#7dd3fc;">scj.gov.co</span>) &amp; Mapas Bogotá (<span class="text-sky-300" style="color:#7dd3fc;">mapas.bogota.gov.co</span>):</strong> Cross-check Bogotá <em>localidad</em> summaries and official bulletins when preparing a fresh snapshot.</li>
+            <li><strong class="text-slate-200" style="color:#e2e8f0;">Browser Preview First:</strong> Use <strong>Load CSV / JSON</strong> above to verify your numbers locally before committing updates to your public repository.</li>
           </ul>
         </div>
 
-        <div class="space-y-2">
-          <h3 class="text-base font-bold text-white">2. Free Public Hosting Options</h3>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <div class="rounded-lg bg-[#090d16] border border-slate-800 p-3.5">
-              <div class="font-bold text-amber-300">GitHub Pages + Actions</div>
-              <p class="text-xs text-slate-400 mt-1">
-                Publish as <code class="text-slate-200">index.html</code> in a public repository with GitHub Pages enabled, and use a scheduled GitHub Action (<code class="text-slate-200">cron</code>) to commit updated JSON/CSV data files regularly.
+        <div class="space-y-2" style="margin-bottom:20px;">
+          <h3 class="text-base font-bold text-white" style="margin:0 0 8px;">2. Free Public Hosting Options</h3>
+          <div class="grid-3 grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div class="stat-box rounded-lg bg-[#090d16] border border-slate-800 p-3.5">
+              <div class="font-bold text-amber-300" style="color:#fcd34d;">GitHub Pages + Actions</div>
+              <p class="text-xs text-slate-400 mt-1" style="margin:6px 0 0;color:#94a3b8;">
+                Publish as <code class="text-slate-200" style="color:#e2e8f0;">index.html</code> in a public repository with GitHub Pages enabled, and use a scheduled GitHub Action (<code class="text-slate-200" style="color:#e2e8f0;">cron</code>) to commit updated JSON/CSV data files regularly.
               </p>
             </div>
-            <div class="rounded-lg bg-[#090d16] border border-slate-800 p-3.5">
-              <div class="font-bold text-sky-300">Cloudflare Pages</div>
-              <p class="text-xs text-slate-400 mt-1">
+            <div class="stat-box rounded-lg bg-[#090d16] border border-slate-800 p-3.5">
+              <div class="font-bold text-sky-300" style="color:#7dd3fc;">Cloudflare Pages</div>
+              <p class="text-xs text-slate-400 mt-1" style="margin:6px 0 0;color:#94a3b8;">
                 Host static files on Cloudflare’s free tier connected to your Git repo—every push or scheduled data commit deploys automatically across a global CDN.
               </p>
             </div>
-            <div class="rounded-lg bg-[#090d16] border border-slate-800 p-3.5">
-              <div class="font-bold text-emerald-300">Netlify Free Tier</div>
-              <p class="text-xs text-slate-400 mt-1">
-                Deploy from Git for continuous updates or upload <code class="text-slate-200">index.html</code> for a public HTTPS URL anyone can open in a browser.
+            <div class="stat-box rounded-lg bg-[#090d16] border border-slate-800 p-3.5">
+              <div class="font-bold text-emerald-300" style="color:#6ee7b7;">Netlify Free Tier</div>
+              <p class="text-xs text-slate-400 mt-1" style="margin:6px 0 0;color:#94a3b8;">
+                Deploy from Git for continuous updates or upload <code class="text-slate-200" style="color:#e2e8f0;">index.html</code> for a public HTTPS URL anyone can open in a browser.
               </p>
             </div>
           </div>
         </div>
 
         <div class="space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <h3 class="text-base font-bold text-white">3. Compatible CSV / JSON Input Schema</h3>
+          <div class="flex items-center justify-between gap-2" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <h3 class="text-base font-bold text-white" style="margin:0;">3. Compatible CSV / JSON Input Schema</h3>
             <button
               id="copy-template-btn"
               type="button"
-              class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 cursor-pointer"
+              class="btn-secondary px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 cursor-pointer"
+              style="color:#fcd34d;"
             >
               Copy JSON Sample
             </button>
           </div>
-          <pre id="schema-sample-pre" class="rounded-lg bg-[#090d16] border border-slate-800 p-3.5 text-xs text-slate-200 overflow-x-auto"><code>[
+          <pre id="schema-sample-pre" class="stat-box rounded-lg bg-[#090d16] border border-slate-800 p-3.5 text-xs text-slate-200 overflow-x-auto" style="margin:0;overflow-x:auto;"><code>[
   {
     "localidad": "Chapinero",
     "population": 198500,
@@ -527,11 +922,11 @@
 
       </div>
 
-      <div class="px-5 sm:px-6 py-3.5 border-t border-slate-800 bg-[#0d1424] flex justify-end">
+      <div class="px-5 sm:px-6 py-3.5 border-t border-slate-800 bg-[#0d1424] flex justify-end" style="padding:14px 24px;border-top:1px solid #1e293b;background:#0d1424;display:flex;justify-content:flex-end;">
         <button
           id="done-guide-btn"
           type="button"
-          class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-amber-400 text-slate-950 hover:bg-amber-300 cursor-pointer"
+          class="btn-primary px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-amber-400 text-slate-950 hover:bg-amber-300 cursor-pointer"
         >
           Close Guide
         </button>
@@ -1261,11 +1656,11 @@
         function setMode(nextMode) {
           state.mode = nextMode;
           if (nextMode === 'raw') {
-            rawBtn.className = 'py-2 px-2.5 rounded-md text-xs sm:text-sm font-semibold bg-amber-400 text-slate-950 transition cursor-pointer';
-            rateBtn.className = 'py-2 px-2.5 rounded-md text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition cursor-pointer';
+            rawBtn.className = 'mode-btn mode-btn-active py-2 px-2.5 rounded-md text-xs sm:text-sm font-semibold bg-amber-400 text-slate-950 transition cursor-pointer';
+            rateBtn.className = 'mode-btn mode-btn-idle py-2 px-2.5 rounded-md text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition cursor-pointer';
           } else {
-            rateBtn.className = 'py-2 px-2.5 rounded-md text-xs sm:text-sm font-semibold bg-amber-400 text-slate-950 transition cursor-pointer';
-            rawBtn.className = 'py-2 px-2.5 rounded-md text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition cursor-pointer';
+            rateBtn.className = 'mode-btn mode-btn-active py-2 px-2.5 rounded-md text-xs sm:text-sm font-semibold bg-amber-400 text-slate-950 transition cursor-pointer';
+            rawBtn.className = 'mode-btn mode-btn-idle py-2 px-2.5 rounded-md text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition cursor-pointer';
           }
           renderAll();
         }
@@ -1305,10 +1700,12 @@
         const modal = document.getElementById('guide-modal');
         const openModal = () => {
           modal.classList.remove('hidden');
+          modal.classList.add('is-open');
           modal.classList.add('flex');
         };
         const closeModal = () => {
           modal.classList.add('hidden');
+          modal.classList.remove('is-open');
           modal.classList.remove('flex');
         };
 
