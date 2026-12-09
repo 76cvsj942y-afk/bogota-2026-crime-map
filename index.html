@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Responsive viewport configuration for mobile, tablet, and desktop viewing -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8">
+  <title>Bogotá 2026 Crime &amp; Security Heat Map</title>
+
+  <!-- Tailwind CSS utility framework -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Leaflet mapping library CSS and JS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <!-- Inter geometric sans font family -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Base dark surface and high-contrast typography */
+    html, body {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #090d16;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    /* Responsive map container sizing */
+    #bogota-map {
+      width: 100%;
+      height: 440px;
+      border-radius: 0.75rem;
+      z-index: 1;
+      background-color: #0b1120;
+    }
+
+    @media (min-width: 1024px) {
+      #bogota-map {
+        height: 540px;
+      }
+    }
+
+    /* Dark-adapted base tile styling for strong heat-intensity contrast */
+    .leaflet-tile-pane {
+      filter: brightness(0.72) contrast(1.18) saturate(0.65) hue-rotate(190deg) invert(1);
+    }
+
+    /* Dark popup card styling */
+    .leaflet-popup-content-wrapper,
+    .leaflet-popup-tip {
+      background-color: #111827 !important;
+      color: #f8fafc !important;
+      border: 1px solid #334155 !important;
+      border-radius: 0.65rem !important;
+      box-shadow: 0 18px 35px -8px rgba(0, 0, 0, 0.75) !important;
+    }
+
+    .leaflet-popup-content {
+      margin: 12px 14px !important;
+      line-height: 1.45 !important;
+    }
+
+    /* Subtle dark scrollbars */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#090d16] text-slate-100 antialiased selection:bg-amber-400 selection:text-slate-950">
+
+  <!-- Sticky Header with Title, Status Badges, and Utility Actions -->
+  <header class="border-b border-slate-800 bg-[#0d1424]/95 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div class="space-y-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-400/30">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            BOGOTÁ D.C. • 2026
+          </span>
+          <span id="active-period-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-sky-500/15 text-sky-300 border border-sky-400/30">
+            Period: Jan–Sep 2026 Baseline
+          </span>
+        </div>
+        <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-white">
+          Bogotá 2026 Crime &amp; Security Heat Map
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-400 max-w-3xl">
+          Interactive visualization of reported security incidents across all 20 Bogotá localidades—comparing total reported volume against per-100k resident rates.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button
+          id="open-guide-btn"
+          type="button"
+          class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-amber-400 text-slate-950 hover:bg-amber-300 active:scale-[0.99] transition shadow-md shadow-amber-500/10 cursor-pointer"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          Hosting &amp; Data Update Guide
+        </button>
+
+        <label
+          for="dataset-file-input"
+          class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 text-slate-100 border border-slate-700 hover:bg-slate-700 transition cursor-pointer"
+          title="Load a custom CSV or JSON dataset"
+        >
+          <svg class="w-4 h-4 shrink-0 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+          </svg>
+          Load CSV / JSON
+        </label>
+        <input id="dataset-file-input" type="file" accept=".json,.csv" class="hidden" />
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Dashboard Workspace -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Status Banner for Custom Dataset Loads / Errors -->
+    <div id="status-banner" class="hidden rounded-xl border border-sky-500/40 bg-sky-950/50 px-4 py-3 text-xs sm:text-sm text-sky-200 flex items-center justify-between gap-3">
+      <span id="status-banner-text">Dataset updated.</span>
+      <button id="reset-demo-btn" type="button" class="underline font-semibold text-sky-300 hover:text-white cursor-pointer shrink-0">
+        Reset Baseline 2026 Data
+      </button>
+    </div>
+
+    <!-- Summary KPI Strip -->
+    <section aria-label="Key Summary Metrics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="rounded-xl bg-[#111827] border border-slate-800 p-4">
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Active Metric Total</div>
+        <div id="kpi-total" class="mt-1.5 text-2xl sm:text-3xl font-extrabold text-white">—</div>
+        <div id="kpi-total-sub" class="mt-1 text-xs text-slate-400">Across 20 localidades</div>
+      </div>
+
+      <div class="rounded-xl bg-[#111827] border border-slate-800 p-4">
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Citywide Rate / 100k</div>
+        <div id="kpi-city-rate" class="mt-1.5 text-2xl sm:text-3xl font-extrabold text-amber-400">—</div>
+        <div id="kpi-city-rate-sub" class="mt-1 text-xs text-slate-400">Population-weighted rate</div>
+      </div>
+
+      <div class="rounded-xl bg-[#111827] border border-slate-800 p-4">
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Highest Intensity Localidad</div>
+        <div id="kpi-top-loc" class="mt-1.5 text-xl sm:text-2xl font-extrabold text-rose-400 truncate">—</div>
+        <div id="kpi-top-loc-sub" class="mt-1 text-xs text-slate-400">—</div>
+      </div>
+
+      <div class="rounded-xl bg-[#111827] border border-slate-800 p-4">
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Avg. YoY Change</div>
+        <div id="kpi-yoy" class="mt-1.5 text-2xl sm:text-3xl font-extrabold text-emerald-400">—</div>
+        <div id="kpi-yoy-sub" class="mt-1 text-xs text-slate-400">Compared to 2025 window</div>
+      </div>
+    </section>
+
+    <!-- Metric, View Mode, Reporting Period, and Search Controls -->
+    <section aria-label="Dashboard Controls" class="rounded-xl bg-[#111827] border border-slate-800 p-4 sm:p-5">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+
+        <!-- Incident Metric Selector -->
+        <div>
+          <label for="metric-select" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+            Incident Metric
+          </label>
+          <select
+            id="metric-select"
+            class="w-full rounded-lg bg-[#090d16] border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400"
+          >
+            <option value="hurto_personas">Hurto a Personas / Atracos</option>
+            <option value="homicidios">Homicidios / Killings</option>
+            <option value="alto_impacto">Violencia / Total Alto Impacto</option>
+          </select>
+        </div>
+
+        <!-- Volume vs Rate / 100k Toggle -->
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+            Measurement View
+          </label>
+          <div class="grid grid-cols-2 gap-1.5 p-1 rounded-lg bg-[#090d16] border border-slate-700">
+            <button
+              id="mode-raw-btn"
+              type="button"
+              class="py-2 px-2.5 rounded-md text-xs sm:text-sm font-semibold bg-amber-400 text-slate-950 transition cursor-pointer"
+            >
+              Total Volume
+            </button>
+            <button
+              id="mode-rate-btn"
+              type="button"
+              class="py-2 px-2.5 rounded-md text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition cursor-pointer"
+            >
+              Rate / 100k
+            </button>
+          </div>
+        </div>
+
+        <!-- Reporting Window Selector -->
+        <div>
+          <label for="period-select" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+            2026 Reporting Period
+          </label>
+          <select
+            id="period-select"
+            class="w-full rounded-lg bg-[#090d16] border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400"
+          >
+            <option value="jan_sep_2026">Jan–Sep 2026 (9-Month Cumulative)</option>
+            <option value="h1_2026">H1 2026 (Jan–Jun Half-Year)</option>
+            <option value="q3_2026_pace">Q3 2026 Recent Quarter</option>
+          </select>
+        </div>
+
+        <!-- Localidad / Corridor Search Filter -->
+        <div>
+          <label for="search-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+            Filter Localidad or Corridor
+          </label>
+          <div class="relative">
+            <input
+              id="search-input"
+              type="text"
+              placeholder="Chapinero, Suba, Kennedy, Calle 26..."
+              class="w-full rounded-lg bg-[#090d16] border border-slate-700 text-slate-100 placeholder-slate-500 text-sm pl-3.5 pr-9 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400"
+            />
+            <button
+              id="clear-search-btn"
+              type="button"
+              aria-label="Clear filter"
+              class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs px-1 cursor-pointer"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Main Split: Interactive Map + Localidad Spotlight & Table -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Interactive Leaflet Heat Map Panel -->
+      <div class="lg:col-span-7 rounded-xl bg-[#111827] border border-slate-800 p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 id="map-title" class="text-base sm:text-lg font-bold text-white">
+              Hurto a Personas / Atracos — Total Volume
+            </h2>
+            <p class="text-xs text-slate-400">
+              Click any localidad zone or intensity circle on the map—or choose a row in the table—to inspect details.
+            </p>
+          </div>
+          <button
+            id="reset-view-btn"
+            type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer self-start sm:self-auto"
+          >
+            Reset Map View
+          </button>
+        </div>
+
+        <div id="bogota-map" role="region" aria-label="Bogotá 2026 heat map"></div>
+
+        <!-- Heat Intensity Legend -->
+        <div class="pt-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-slate-300">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="font-semibold text-slate-400 uppercase tracking-wider text-[11px]">Heat Scale:</span>
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-[#22c55e]"></span> Low</span>
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-[#eab308]"></span> Moderate</span>
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-[#f97316]"></span> Elevated</span>
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-[#ef4444]"></span> High</span>
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-[#be123c]"></span> Peak</span>
+          </div>
+          <div id="legend-range-text" class="text-slate-400 font-medium">
+            Scale adapts to active view
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Panel: Selected Localidad Spotlight + Full Breakdown Table -->
+      <div class="lg:col-span-5 space-y-6">
+
+        <!-- Localidad Detail Spotlight -->
+        <div class="rounded-xl bg-[#111827] border border-slate-800 p-4 sm:p-5 space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Selected Localidad</span>
+              <h3 id="detail-name" class="text-xl font-extrabold text-white mt-0.5">Chapinero</h3>
+              <p id="detail-zones" class="text-xs text-slate-400 mt-0.5">Corridors: Carrera 7, Calle 72, Zona Rosa, Quinta Camacho</p>
+            </div>
+            <span id="detail-rank-badge" class="px-2.5 py-1 rounded-md text-xs font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30 shrink-0">
+              #1 Rank
+            </span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="rounded-lg bg-[#090d16] border border-slate-800 p-3">
+              <div class="text-[11px] text-slate-400">Reported Cases</div>
+              <div id="detail-count" class="text-base sm:text-lg font-bold text-white mt-0.5">—</div>
+            </div>
+            <div class="rounded-lg bg-[#090d16] border border-slate-800 p-3">
+              <div class="text-[11px] text-slate-400">Rate / 100k</div>
+              <div id="detail-rate" class="text-base sm:text-lg font-bold text-amber-400 mt-0.5">—</div>
+            </div>
+            <div class="rounded-lg bg-[#090d16] border border-slate-800 p-3">
+              <div class="text-[11px] text-slate-400">Population</div>
+              <div id="detail-pop" class="text-base sm:text-lg font-bold text-sky-300 mt-0.5">—</div>
+            </div>
+          </div>
+
+          <!-- Metric Comparison Bars -->
+          <div class="space-y-2.5 pt-2 border-t border-slate-800/80 text-xs">
+            <div class="font-semibold text-slate-300">All Metrics in Localidad (Reported Volume)</div>
+            <div>
+              <div class="flex justify-between text-slate-300 mb-1">
+                <span>Hurto a Personas / Atracos</span>
+                <span id="mini-hurto-val" class="font-semibold text-white">—</span>
+              </div>
+              <div class="h-2 rounded-full bg-slate-800 overflow-hidden">
+                <div id="mini-hurto-bar" class="h-full bg-amber-400 rounded-full transition-all duration-300" style="width:0%"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-slate-300 mb-1">
+                <span>Homicidios / Killings</span>
+                <span id="mini-hom-val" class="font-semibold text-white">—</span>
+              </div>
+              <div class="h-2 rounded-full bg-slate-800 overflow-hidden">
+                <div id="mini-hom-bar" class="h-full bg-rose-500 rounded-full transition-all duration-300" style="width:0%"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-slate-300 mb-1">
+                <span>Violencia / Total Alto Impacto</span>
+                <span id="mini-viol-val" class="font-semibold text-white">—</span>
+              </div>
+              <div class="h-2 rounded-full bg-slate-800 overflow-hidden">
+                <div id="mini-viol-bar" class="h-full bg-sky-400 rounded-full transition-all duration-300" style="width:0%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Localidad Breakdown Table -->
+        <div class="rounded-xl bg-[#111827] border border-slate-800 p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-base font-bold text-white">Localidad Breakdown Table</h3>
+            <span id="ranking-count-label" class="text-xs text-slate-400">20 localidades</span>
+          </div>
+
+          <div class="overflow-x-auto max-h-[420px] overflow-y-auto rounded-lg border border-slate-800">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-[#090d16] text-slate-400 uppercase tracking-wider text-[10px] sticky top-0 z-10">
+                <tr>
+                  <th class="py-2.5 px-3">#</th>
+                  <th class="py-2.5 px-3">Localidad</th>
+                  <th id="th-primary-metric" class="py-2.5 px-3 text-right">Volume</th>
+                  <th id="th-secondary-metric" class="py-2.5 px-3 text-right">Rate/100k</th>
+                  <th class="py-2.5 px-3 text-right">YoY</th>
+                </tr>
+              </thead>
+              <tbody id="breakdown-table-body" class="divide-y divide-slate-800/80 bg-[#0d1424]">
+                <!-- Dynamically populated rows -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Data Governance & Methodological Context -->
+    <section aria-label="Data Governance Notes" class="rounded-xl bg-[#111827] border border-slate-800 p-5 sm:p-6 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-800 pb-3">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Data Governance &amp; Methodology</span>
+          <h2 class="text-lg sm:text-xl font-extrabold text-white">Interpreting Reported Crime Data in Bogotá</h2>
+        </div>
+        <span class="text-xs text-slate-400">Reference Portals: datos.gov.co • scj.gov.co • mapas.bogota.gov.co</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-sm text-slate-300">
+        <div class="rounded-lg bg-[#090d16] border border-slate-800 p-4 space-y-1.5">
+          <h3 class="font-bold text-amber-300">Reported vs. Unreported Incidents</h3>
+          <p class="text-slate-400 leading-relaxed">
+            Public crime datasets capture formal police records and complaints (<em>denuncias</em>), not every street theft or <em>atraco</em>. High-frequency street thefts carry substantial underreporting, whereas homicides are captured far more completely.
+          </p>
+        </div>
+
+        <div class="rounded-lg bg-[#090d16] border border-slate-800 p-4 space-y-1.5">
+          <h3 class="font-bold text-sky-300">Total Volume vs. Per-100k Rate</h3>
+          <p class="text-slate-400 leading-relaxed">
+            Populous residential <em>localidades</em> (such as Suba, Kennedy, and Engativá) generate large raw totals, while central transit, commercial, and nightlife hubs (such as La Candelaria, Los Mártires, Santa Fe, and Chapinero) show elevated rates per 100,000 residents.
+          </p>
+        </div>
+
+        <div class="rounded-lg bg-[#090d16] border border-slate-800 p-4 space-y-1.5">
+          <h3 class="font-bold text-emerald-300">Privacy &amp; Civic Verification</h3>
+          <p class="text-slate-400 leading-relaxed">
+            Aggregating by <em>localidad</em> protects individual privacy and avoids misleading pin-level claims while supporting informed civic discussion. Verify snapshot dates against official SCJ and Datos Abiertos releases.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal Guide for Regular Updates and Free Static Hosting -->
+  <div
+    id="guide-modal"
+    class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm items-center justify-center p-4 overflow-y-auto"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="guide-modal-title"
+  >
+    <div class="w-full max-w-4xl rounded-2xl bg-[#111827] border border-slate-700 shadow-2xl overflow-hidden my-auto">
+      <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-800 bg-[#0d1424]">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Maintenance &amp; Public Publishing</span>
+          <h2 id="guide-modal-title" class="text-lg sm:text-xl font-extrabold text-white">
+            Regular Data Updates &amp; Free Public Hosting
+          </h2>
+        </div>
+        <button
+          id="close-guide-btn"
+          type="button"
+          aria-label="Close guide"
+          class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center font-bold cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-6 max-h-[80vh] overflow-y-auto text-xs sm:text-sm text-slate-300">
+
+        <div class="space-y-2">
+          <h3 class="text-base font-bold text-white">1. Regular Data Update Workflow</h3>
+          <ul class="list-disc pl-5 space-y-1.5 text-slate-400">
+            <li><strong class="text-slate-200">Datos Abiertos Colombia (<span class="text-sky-300">datos.gov.co</span>):</strong> Pull updated CSV/JSON exports for <em>Hurto a Personas</em>, <em>Homicidios</em>, and high-impact security series on a regular monthly or quarterly cycle.</li>
+            <li><strong class="text-slate-200">Observatorio SCJ (<span class="text-sky-300">scj.gov.co</span>) &amp; Mapas Bogotá (<span class="text-sky-300">mapas.bogota.gov.co</span>):</strong> Cross-check Bogotá <em>localidad</em> summaries and official bulletins when preparing a fresh snapshot.</li>
+            <li><strong class="text-slate-200">Browser Preview First:</strong> Use <strong>Load CSV / JSON</strong> above to verify your numbers locally before committing updates to your public repository.</li>
+          </ul>
+        </div>
+
+        <div class="space-y-2">
+          <h3 class="text-base font-bold text-white">2. Free Public Hosting Options</h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div class="rounded-lg bg-[#090d16] border border-slate-800 p-3.5">
+              <div class="font-bold text-amber-300">GitHub Pages + Actions</div>
+              <p class="text-xs text-slate-400 mt-1">
+                Publish as <code class="text-slate-200">index.html</code> in a public repository with GitHub Pages enabled, and use a scheduled GitHub Action (<code class="text-slate-200">cron</code>) to commit updated JSON/CSV data files regularly.
+              </p>
+            </div>
+            <div class="rounded-lg bg-[#090d16] border border-slate-800 p-3.5">
+              <div class="font-bold text-sky-300">Cloudflare Pages</div>
+              <p class="text-xs text-slate-400 mt-1">
+                Host static files on Cloudflare’s free tier connected to your Git repo—every push or scheduled data commit deploys automatically across a global CDN.
+              </p>
+            </div>
+            <div class="rounded-lg bg-[#090d16] border border-slate-800 p-3.5">
+              <div class="font-bold text-emerald-300">Netlify Free Tier</div>
+              <p class="text-xs text-slate-400 mt-1">
+                Deploy from Git for continuous updates or upload <code class="text-slate-200">index.html</code> for a public HTTPS URL anyone can open in a browser.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-base font-bold text-white">3. Compatible CSV / JSON Input Schema</h3>
+            <button
+              id="copy-template-btn"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 cursor-pointer"
+            >
+              Copy JSON Sample
+            </button>
+          </div>
+          <pre id="schema-sample-pre" class="rounded-lg bg-[#090d16] border border-slate-800 p-3.5 text-xs text-slate-200 overflow-x-auto"><code>[
+  {
+    "localidad": "Chapinero",
+    "population": 198500,
+    "hurto_personas": 6840,
+    "homicidios": 34,
+    "alto_impacto": 8420,
+    "yoy_pct": -14.2,
+    "corridors": "Carrera 7, Calle 72, Zona Rosa, Quinta Camacho"
+  }
+]</code></pre>
+        </div>
+
+      </div>
+
+      <div class="px-5 sm:px-6 py-3.5 border-t border-slate-800 bg-[#0d1424] flex justify-end">
+        <button
+          id="done-guide-btn"
+          type="button"
+          class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-amber-400 text-slate-950 hover:bg-amber-300 cursor-pointer"
+        >
+          Close Guide
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const BOGOTA_CENTER = [4.7110, -74.0721];
+
+      // Baseline 2026 dataset across all 20 localidades of Bogotá, D.C.
+      const LOCALIDADES_BASE = [
+        {
+          id: 'usaquen',
+          name: 'Usaquén',
+          coords: [4.7625, -74.0315],
+          population: 612400,
+          corridors: 'Autopista Norte, Carrera 7, Calle 127, Cedritos',
+          periods: {
+            jan_sep_2026: { hurto_personas: 7920, homicidios: 42, alto_impacto: 9680, yoy_pct: -15.4 },
+            h1_2026:      { hurto_personas: 5310, homicidios: 28, alto_impacto: 6490, yoy_pct: -13.1 },
+            q3_2026_pace: { hurto_personas: 2590, homicidios: 13, alto_impacto: 3170, yoy_pct: -16.8 }
+          }
+        },
+        {
+          id: 'chapinero',
+          name: 'Chapinero',
+          coords: [4.6486, -74.0628],
+          population: 198500,
+          corridors: 'Carrera 7, Calle 72, Zona Rosa, Quinta Camacho',
+          periods: {
+            jan_sep_2026: { hurto_personas: 6840, homicidios: 34, alto_impacto: 8420, yoy_pct: -14.2 },
+            h1_2026:      { hurto_personas: 4620, homicidios: 23, alto_impacto: 5690, yoy_pct: -12.0 },
+            q3_2026_pace: { hurto_personas: 2210, homicidios: 11, alto_impacto: 2730, yoy_pct: -15.9 }
+          }
+        },
+        {
+          id: 'santa_fe',
+          name: 'Santa Fe',
+          coords: [4.6075, -74.0705],
+          population: 129800,
+          corridors: 'Calle 19, Carrera 10, Las Nieves, Monserrate access',
+          periods: {
+            jan_sep_2026: { hurto_personas: 3980, homicidios: 76, alto_impacto: 5210, yoy_pct: -11.5 },
+            h1_2026:      { hurto_personas: 2690, homicidios: 52, alto_impacto: 3520, yoy_pct: -9.8 },
+            q3_2026_pace: { hurto_personas: 1290, homicidios: 24, alto_impacto: 1690, yoy_pct: -13.2 }
+          }
+        },
+        {
+          id: 'san_cristobal',
+          name: 'San Cristóbal',
+          coords: [4.5675, -74.0835],
+          population: 412600,
+          corridors: 'Carrera 10 Sur, 20 de Julio, Velódromo, Altamira',
+          periods: {
+            jan_sep_2026: { hurto_personas: 2840, homicidios: 94, alto_impacto: 4390, yoy_pct: -14.8 },
+            h1_2026:      { hurto_personas: 1910, homicidios: 63, alto_impacto: 2950, yoy_pct: -12.6 },
+            q3_2026_pace: { hurto_personas: 930,  homicidios: 31, alto_impacto: 1440, yoy_pct: -16.1 }
+          }
+        },
+        {
+          id: 'usme',
+          name: 'Usme',
+          coords: [4.4820, -74.1185],
+          population: 486200,
+          corridors: 'Av. Caracas Sur, Portal Usme, Yomasa, Alfonso López',
+          periods: {
+            jan_sep_2026: { hurto_personas: 2560, homicidios: 112, alto_impacto: 4210, yoy_pct: -12.9 },
+            h1_2026:      { hurto_personas: 1720, homicidios: 75,  alto_impacto: 2830, yoy_pct: -10.7 },
+            q3_2026_pace: { hurto_personas: 840,  homicidios: 37,  alto_impacto: 1380, yoy_pct: -14.4 }
+          }
+        },
+        {
+          id: 'tunjuelito',
+          name: 'Tunjuelito',
+          coords: [4.5755, -74.1325],
+          population: 204300,
+          corridors: 'Autopista Sur, Venecia, El Tunal border, Fátima',
+          periods: {
+            jan_sep_2026: { hurto_personas: 1980, homicidios: 48, alto_impacto: 2960, yoy_pct: -16.0 },
+            h1_2026:      { hurto_personas: 1330, homicidios: 32, alto_impacto: 1990, yoy_pct: -14.2 },
+            q3_2026_pace: { hurto_personas: 650,  homicidios: 16, alto_impacto: 970,  yoy_pct: -17.3 }
+          }
+        },
+        {
+          id: 'bosa',
+          name: 'Bosa',
+          coords: [4.6178, -74.1912],
+          population: 785400,
+          corridors: 'Av. Ciudad de Cali, Bosa Centro, Porvenir, Portal Sur',
+          periods: {
+            jan_sep_2026: { hurto_personas: 5120, homicidios: 158, alto_impacto: 7890, yoy_pct: -15.1 },
+            h1_2026:      { hurto_personas: 3440, homicidios: 106, alto_impacto: 5300, yoy_pct: -13.0 },
+            q3_2026_pace: { hurto_personas: 1680, homicidios: 52,  alto_impacto: 2590, yoy_pct: -16.7 }
+          }
+        },
+        {
+          id: 'kennedy',
+          name: 'Kennedy',
+          coords: [4.6295, -74.1525],
+          population: 1248000,
+          corridors: 'Av. Primero de Mayo, Corabastos, Tintal, Américas',
+          periods: {
+            jan_sep_2026: { hurto_personas: 9840, homicidios: 206, alto_impacto: 14120, yoy_pct: -16.7 },
+            h1_2026:      { hurto_personas: 6610, homicidios: 138, alto_impacto: 9490,  yoy_pct: -14.5 },
+            q3_2026_pace: { hurto_personas: 3230, homicidios: 68,  alto_impacto: 4630,  yoy_pct: -18.1 }
+          }
+        },
+        {
+          id: 'fontibon',
+          name: 'Fontibón',
+          coords: [4.6782, -74.1425],
+          population: 432900,
+          corridors: 'Calle 13, El Dorado corridor, Fontibón Centro, Modelia',
+          periods: {
+            jan_sep_2026: { hurto_personas: 4410, homicidios: 49, alto_impacto: 5790, yoy_pct: -15.8 },
+            h1_2026:      { hurto_personas: 2960, homicidios: 33, alto_impacto: 3890, yoy_pct: -13.7 },
+            q3_2026_pace: { hurto_personas: 1450, homicidios: 16, alto_impacto: 1900, yoy_pct: -17.0 }
+          }
+        },
+        {
+          id: 'engativa',
+          name: 'Engativá',
+          coords: [4.7025, -74.1135],
+          population: 912500,
+          corridors: 'Calle 80, Boyacá, Quirigua, Álamos, Engativá Pueblo',
+          periods: {
+            jan_sep_2026: { hurto_personas: 8690, homicidios: 118, alto_impacto: 11840, yoy_pct: -16.4 },
+            h1_2026:      { hurto_personas: 5840, homicidios: 79,  alto_impacto: 7960,  yoy_pct: -14.1 },
+            q3_2026_pace: { hurto_personas: 2850, homicidios: 39,  alto_impacto: 3880,  yoy_pct: -17.9 }
+          }
+        },
+        {
+          id: 'suba',
+          name: 'Suba',
+          coords: [4.7565, -74.0855],
+          population: 1345000,
+          corridors: 'Suba TransMilenio, Calle 145, Niza, Bilbao, Tibabuyes',
+          periods: {
+            jan_sep_2026: { hurto_personas: 10290, homicidios: 129, alto_impacto: 13960, yoy_pct: -17.2 },
+            h1_2026:      { hurto_personas: 6910,  homicidios: 86,  alto_impacto: 9380,  yoy_pct: -15.0 },
+            q3_2026_pace: { hurto_personas: 3380,  homicidios: 43,  alto_impacto: 4580,  yoy_pct: -18.5 }
+          }
+        },
+        {
+          id: 'barrios_unidos',
+          name: 'Barrios Unidos',
+          coords: [4.6685, -74.0815],
+          population: 254800,
+          corridors: 'Calle 68, NQS, Siete de Agosto, Doce de Octubre',
+          periods: {
+            jan_sep_2026: { hurto_personas: 3620, homicidios: 27, alto_impacto: 4610, yoy_pct: -14.6 },
+            h1_2026:      { hurto_personas: 2430, homicidios: 18, alto_impacto: 3100, yoy_pct: -12.4 },
+            q3_2026_pace: { hurto_personas: 1190, homicidios: 9,  alto_impacto: 1510, yoy_pct: -16.0 }
+          }
+        },
+        {
+          id: 'teusaquillo',
+          name: 'Teusaquillo',
+          coords: [4.6415, -74.0875],
+          population: 156400,
+          corridors: 'Calle 26, NQS, Parkway, Nicolás de Federmán, Campín',
+          periods: {
+            jan_sep_2026: { hurto_personas: 3740, homicidios: 21, alto_impacto: 4680, yoy_pct: -15.3 },
+            h1_2026:      { hurto_personas: 2510, homicidios: 14, alto_impacto: 3140, yoy_pct: -13.2 },
+            q3_2026_pace: { hurto_personas: 1230, homicidios: 7,  alto_impacto: 1540, yoy_pct: -16.6 }
+          }
+        },
+        {
+          id: 'los_martires',
+          name: 'Los Mártires',
+          coords: [4.6075, -74.0875],
+          population: 98200,
+          corridors: 'Carrera 13, San Victorino, La Sabana, Ricaurte',
+          periods: {
+            jan_sep_2026: { hurto_personas: 3490, homicidios: 84, alto_impacto: 4790, yoy_pct: -12.1 },
+            h1_2026:      { hurto_personas: 2350, homicidios: 56, alto_impacto: 3220, yoy_pct: -10.3 },
+            q3_2026_pace: { hurto_personas: 1140, homicidios: 28, alto_impacto: 1570, yoy_pct: -13.8 }
+          }
+        },
+        {
+          id: 'antonio_narino',
+          name: 'Antonio Nariño',
+          coords: [4.5885, -74.1035],
+          population: 112600,
+          corridors: 'Carrera 30 Sur, Restrepo, Ciudad Jardín, Policarpa',
+          periods: {
+            jan_sep_2026: { hurto_personas: 1790, homicidios: 33, alto_impacto: 2510, yoy_pct: -15.9 },
+            h1_2026:      { hurto_personas: 1200, homicidios: 22, alto_impacto: 1690, yoy_pct: -13.8 },
+            q3_2026_pace: { hurto_personas: 590,  homicidios: 11, alto_impacto: 820,  yoy_pct: -17.2 }
+          }
+        },
+        {
+          id: 'puente_aranda',
+          name: 'Puente Aranda',
+          coords: [4.6165, -74.1135],
+          population: 264500,
+          corridors: 'Av. Américas, Calle 13, Muzú, Galán, Torremolinos',
+          periods: {
+            jan_sep_2026: { hurto_personas: 3890, homicidios: 57, alto_impacto: 5180, yoy_pct: -16.2 },
+            h1_2026:      { hurto_personas: 2610, homicidios: 38, alto_impacto: 3480, yoy_pct: -14.0 },
+            q3_2026_pace: { hurto_personas: 1280, homicidios: 19, alto_impacto: 1700, yoy_pct: -17.5 }
+          }
+        },
+        {
+          id: 'la_candelaria',
+          name: 'La Candelaria',
+          coords: [4.5965, -74.0725],
+          population: 24800,
+          corridors: 'Plaza de Bolívar, Calle 11, Eje Ambiental, Las Aguas',
+          periods: {
+            jan_sep_2026: { hurto_personas: 1420, homicidios: 14, alto_impacto: 1890, yoy_pct: -13.4 },
+            h1_2026:      { hurto_personas: 950,  homicidios: 9,  alto_impacto: 1270, yoy_pct: -11.2 },
+            q3_2026_pace: { hurto_personas: 470,  homicidios: 5,  alto_impacto: 620,  yoy_pct: -14.9 }
+          }
+        },
+        {
+          id: 'rafael_uribe',
+          name: 'Rafael Uribe Uribe',
+          coords: [4.5735, -74.1115],
+          population: 384900,
+          corridors: 'Av. Caracas Sur, Quiroga, Marco Fidel Suárez, Diana Turbay',
+          periods: {
+            jan_sep_2026: { hurto_personas: 2910, homicidios: 98, alto_impacto: 4480, yoy_pct: -14.7 },
+            h1_2026:      { hurto_personas: 1960, homicidios: 66, alto_impacto: 3010, yoy_pct: -12.5 },
+            q3_2026_pace: { hurto_personas: 950,  homicidios: 32, alto_impacto: 1470, yoy_pct: -16.1 }
+          }
+        },
+        {
+          id: 'ciudad_bolivar',
+          name: 'Ciudad Bolívar',
+          coords: [4.5445, -74.1565],
+          population: 742800,
+          corridors: 'Av. Boyacá Sur, Lucero, Arborizadora, Sierra Morena',
+          periods: {
+            jan_sep_2026: { hurto_personas: 4680, homicidios: 242, alto_impacto: 7940, yoy_pct: -11.8 },
+            h1_2026:      { hurto_personas: 3140, homicidios: 162, alto_impacto: 5330, yoy_pct: -9.9 },
+            q3_2026_pace: { hurto_personas: 1540, homicidios: 80,  alto_impacto: 2610, yoy_pct: -13.1 }
+          }
+        },
+        {
+          id: 'sumapaz',
+          name: 'Sumapaz',
+          coords: [4.2650, -74.2250],
+          population: 7200,
+          corridors: 'San Juan de Sumapaz, Nazareth, Betania rural corridors',
+          periods: {
+            jan_sep_2026: { hurto_personas: 38, homicidios: 3, alto_impacto: 74, yoy_pct: -18.0 },
+            h1_2026:      { hurto_personas: 25, homicidios: 2, alto_impacto: 49, yoy_pct: -15.5 },
+            q3_2026_pace: { hurto_personas: 13, homicidios: 1, alto_impacto: 25, yoy_pct: -19.2 }
+          }
+        }
+      ];
+
+      const METRIC_INFO = {
+        hurto_personas: { label: 'Hurto a Personas / Atracos', shortLabel: 'Hurto / Atracos' },
+        homicidios:     { label: 'Homicidios / Killings', shortLabel: 'Homicidios' },
+        alto_impacto:   { label: 'Violencia / Total Alto Impacto', shortLabel: 'Alto Impacto' }
+      };
+
+      const PERIOD_LABELS = {
+        jan_sep_2026: 'Period: Jan–Sep 2026 Baseline',
+        h1_2026:      'Period: H1 2026 (Jan–Jun)',
+        q3_2026_pace: 'Period: Q3 2026 Recent Quarter'
+      };
+
+      let dataset = cloneData(LOCALIDADES_BASE);
+      let state = {
+        metric: 'hurto_personas',
+        mode: 'raw', // 'raw' | 'rate'
+        period: 'jan_sep_2026',
+        search: '',
+        selectedId: 'chapinero'
+      };
+
+      let map = null;
+      let layerGroup = null;
+
+      function cloneData(src) {
+        return JSON.parse(JSON.stringify(src));
+      }
+
+      function getPeriodRecord(item) {
+        return item.periods[state.period] || item.periods.jan_sep_2026;
+      }
+
+      function getRawValue(item, metricKey = state.metric) {
+        return Number(getPeriodRecord(item)[metricKey] || 0);
+      }
+
+      function getRateValue(item, metricKey = state.metric) {
+        const raw = getRawValue(item, metricKey);
+        const pop = Number(item.population || 0);
+        if (!pop || pop <= 0) return 0;
+        return Number(((raw / pop) * 100000).toFixed(1));
+      }
+
+      function getActiveValue(item) {
+        return state.mode === 'rate' ? getRateValue(item) : getRawValue(item);
+      }
+
+      function formatActiveValue(val) {
+        if (state.mode === 'rate') {
+          return Number(val).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+        }
+        return Math.round(Number(val)).toLocaleString('en-US');
+      }
+
+      function getColorByRatio(ratio) {
+        if (ratio >= 0.80) return '#be123c';
+        if (ratio >= 0.58) return '#ef4444';
+        if (ratio >= 0.36) return '#f97316';
+        if (ratio >= 0.16) return '#eab308';
+        return '#22c55e';
+      }
+
+      function getFilteredItems() {
+        const q = state.search.trim().toLowerCase();
+        if (!q) return dataset.slice();
+        return dataset.filter(
+          (item) =>
+            item.name.toLowerCase().includes(q) ||
+            (item.corridors && item.corridors.toLowerCase().includes(q))
+        );
+      }
+
+      // Initialize Leaflet map centered on Bogotá
+      function initMap() {
+        if (typeof L === 'undefined') {
+          const el = document.getElementById('bogota-map');
+          if (el) {
+            el.innerHTML =
+              '<div class="h-full flex items-center justify-center p-6 text-center text-sm text-slate-300">Map tiles unavailable offline. Filters, KPIs, spotlight card, and localidad breakdown table remain active.</div>';
+          }
+          return;
+        }
+
+        map = L.map('bogota-map', {
+          center: BOGOTA_CENTER,
+          zoom: 11,
+          minZoom: 9,
+          maxZoom: 15
+        });
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap contributors | Bogotá 2026 Civic Heat Map',
+          maxZoom: 18
+        }).addTo(map);
+
+        layerGroup = L.layerGroup().addTo(map);
+
+        setTimeout(() => map.invalidateSize(), 120);
+        window.addEventListener('resize', () => {
+          if (map) map.invalidateSize();
+        });
+      }
+
+      // Render localidad heat zones and intensity markers
+      function renderMap(items) {
+        if (!map || !layerGroup) return;
+        layerGroup.clearLayers();
+        if (!items.length) return;
+
+        const values = items.map(getActiveValue);
+        const maxVal = Math.max(...values, 1);
+        const minVal = Math.min(...values, 0);
+
+        document.getElementById('legend-range-text').textContent =
+          `${state.mode === 'rate' ? 'Rate / 100k' : 'Volume'}: ${formatActiveValue(minVal)} – ${formatActiveValue(maxVal)}`;
+
+        items.forEach((item) => {
+          const val = getActiveValue(item);
+          const ratio = maxVal > 0 ? Math.min(Math.max(val / maxVal, 0), 1) : 0;
+          const color = getColorByRatio(ratio);
+          const isSelected = item.id === state.selectedId;
+          const [lat, lng] = item.coords;
+
+          const dLat = item.id === 'sumapaz' ? 0.085 : 0.021;
+          const dLng = item.id === 'sumapaz' ? 0.075 : 0.026;
+          const polyCoords = [
+            [lat + dLat, lng - dLng],
+            [lat + dLat * 0.65, lng + dLng],
+            [lat - dLat, lng + dLng * 0.8],
+            [lat - dLat * 0.85, lng - dLng * 0.9]
+          ];
+
+          const polygon = L.polygon(polyCoords, {
+            color: isSelected ? '#ffffff' : color,
+            weight: isSelected ? 3 : 1.5,
+            opacity: 0.9,
+            fillColor: color,
+            fillOpacity: isSelected ? 0.42 : 0.22
+          });
+
+          const radius = state.mode === 'rate'
+            ? Math.max(9, Math.min(28, 9 + ratio * 19))
+            : Math.max(8, Math.min(28, 8 + Math.sqrt(ratio) * 20));
+
+          const marker = L.circleMarker([lat, lng], {
+            radius: radius,
+            color: isSelected ? '#ffffff' : '#090d16',
+            weight: isSelected ? 2.5 : 1.5,
+            fillColor: color,
+            fillOpacity: 0.88
+          });
+
+          const rawCount = getRawValue(item);
+          const rate100k = getRateValue(item);
+          const yoy = Number(getPeriodRecord(item).yoy_pct || 0);
+
+          const popupHtml = `
+            <div class="text-xs space-y-1.5 min-w-[190px]">
+              <div class="font-bold text-sm text-white flex items-center justify-between gap-2">
+                <span>${escapeHtml(item.name)}</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold" style="background:${color}33;color:#f8fafc;border:1px solid ${color}">
+                  ${formatActiveValue(val)}${state.mode === 'rate' ? '/100k' : ''}
+                </span>
+              </div>
+              <div class="text-slate-300">
+                <div><strong>${escapeHtml(METRIC_INFO[state.metric].shortLabel)}:</strong> ${rawCount.toLocaleString('en-US')} cases</div>
+                <div><strong>Rate / 100k:</strong> ${rate100k.toLocaleString('en-US')}</div>
+                <div><strong>YoY Change:</strong> <span class="${yoy <= 0 ? 'text-emerald-400' : 'text-rose-400'} font-semibold">${yoy > 0 ? '+' : ''}${yoy}%</span></div>
+              </div>
+              <div class="text-[11px] text-slate-400 pt-1 border-t border-slate-700">
+                ${escapeHtml(item.corridors || '')}
+              </div>
+            </div>
+          `;
+
+          const selectHandler = () => {
+            state.selectedId = item.id;
+            renderAll();
+          };
+
+          polygon.bindPopup(popupHtml);
+          marker.bindPopup(popupHtml);
+          polygon.on('click', selectHandler);
+          marker.on('click', selectHandler);
+
+          polygon.addTo(layerGroup);
+          marker.addTo(layerGroup);
+
+          if (isSelected) {
+            marker.openPopup();
+          }
+        });
+      }
+
+      // Render KPI summary cards
+      function renderKPIs(items) {
+        document.getElementById('active-period-badge').textContent = PERIOD_LABELS[state.period] || '2026 Data';
+        const metricShort = METRIC_INFO[state.metric].shortLabel;
+
+        const totalRaw = items.reduce((sum, d) => sum + getRawValue(d), 0);
+        const totalPop = items.reduce((sum, d) => sum + Number(d.population || 0), 0);
+        const cityRate = totalPop > 0 ? ((totalRaw / totalPop) * 100000).toFixed(1) : '0.0';
+
+        document.getElementById('kpi-total').textContent = totalRaw.toLocaleString('en-US');
+        document.getElementById('kpi-total-sub').textContent = `${metricShort} (${items.length} localidades)`;
+
+        document.getElementById('kpi-city-rate').textContent = Number(cityRate).toLocaleString('en-US', {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1
+        });
+        document.getElementById('kpi-city-rate-sub').textContent = `Per 100k (${totalPop.toLocaleString('en-US')} pop.)`;
+
+        const sorted = items.slice().sort((a, b) => getActiveValue(b) - getActiveValue(a));
+        const top = sorted[0];
+
+        if (top) {
+          document.getElementById('kpi-top-loc').textContent = top.name;
+          document.getElementById('kpi-top-loc-sub').textContent =
+            state.mode === 'rate'
+              ? `${getRateValue(top)} per 100k (${getRawValue(top).toLocaleString('en-US')} cases)`
+              : `${getRawValue(top).toLocaleString('en-US')} cases (${getRateValue(top)} / 100k)`;
+        } else {
+          document.getElementById('kpi-top-loc').textContent = 'No match';
+          document.getElementById('kpi-top-loc-sub').textContent = 'Clear filter to view localidades';
+        }
+
+        const avgYoy = items.length
+          ? (items.reduce((sum, d) => sum + Number(getPeriodRecord(d).yoy_pct || 0), 0) / items.length).toFixed(1)
+          : '0.0';
+        const yoyNum = Number(avgYoy);
+        const yoyEl = document.getElementById('kpi-yoy');
+        yoyEl.textContent = `${yoyNum > 0 ? '+' : ''}${avgYoy}%`;
+        yoyEl.className = `mt-1.5 text-2xl sm:text-3xl font-extrabold ${yoyNum <= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      }
+
+      // Render spotlight inspector for selected localidad
+      function renderInspector(sortedItems) {
+        if (!sortedItems.length) {
+          document.getElementById('detail-name').textContent = 'No Matching Localidad';
+          document.getElementById('detail-zones').textContent = 'Try adjusting or clearing your filter.';
+          document.getElementById('detail-rank-badge').textContent = '—';
+          document.getElementById('detail-count').textContent = '—';
+          document.getElementById('detail-rate').textContent = '—';
+          document.getElementById('detail-pop').textContent = '—';
+          return;
+        }
+
+        let idx = sortedItems.findIndex((d) => d.id === state.selectedId);
+        if (idx === -1) {
+          idx = 0;
+          state.selectedId = sortedItems[0].id;
+        }
+
+        const item = sortedItems[idx];
+        document.getElementById('detail-name').textContent = item.name;
+        document.getElementById('detail-zones').textContent = `Corridors: ${item.corridors || 'Bogotá D.C.'}`;
+        document.getElementById('detail-rank-badge').textContent = `#${idx + 1} of ${sortedItems.length}`;
+        document.getElementById('detail-count').textContent = getRawValue(item).toLocaleString('en-US');
+        document.getElementById('detail-rate').textContent = getRateValue(item).toLocaleString('en-US', {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1
+        });
+        document.getElementById('detail-pop').textContent = Number(item.population || 0).toLocaleString('en-US');
+
+        const hurto = getRawValue(item, 'hurto_personas');
+        const hom = getRawValue(item, 'homicidios');
+        const viol = getRawValue(item, 'alto_impacto');
+
+        const maxHurto = Math.max(...dataset.map((d) => getRawValue(d, 'hurto_personas')), 1);
+        const maxHom = Math.max(...dataset.map((d) => getRawValue(d, 'homicidios')), 1);
+        const maxViol = Math.max(...dataset.map((d) => getRawValue(d, 'alto_impacto')), 1);
+
+        document.getElementById('mini-hurto-val').textContent = hurto.toLocaleString('en-US');
+        document.getElementById('mini-hom-val').textContent = hom.toLocaleString('en-US');
+        document.getElementById('mini-viol-val').textContent = viol.toLocaleString('en-US');
+
+        document.getElementById('mini-hurto-bar').style.width = `${Math.min(100, Math.round((hurto / maxHurto) * 100))}%`;
+        document.getElementById('mini-hom-bar').style.width = `${Math.min(100, Math.max(4, Math.round((hom / maxHom) * 100)))}%`;
+        document.getElementById('mini-viol-bar').style.width = `${Math.min(100, Math.round((viol / maxViol) * 100))}%`;
+      }
+
+      // Render ranked localidad table
+      function renderBreakdownTable(sortedItems) {
+        const tbody = document.getElementById('breakdown-table-body');
+        document.getElementById('ranking-count-label').textContent =
+          `${sortedItems.length} ${sortedItems.length === 1 ? 'localidad' : 'localidades'}`;
+
+        document.getElementById('th-primary-metric').textContent =
+          state.mode === 'rate' ? 'Rate/100k' : 'Volume';
+        document.getElementById('th-secondary-metric').textContent =
+          state.mode === 'rate' ? 'Volume' : 'Rate/100k';
+
+        if (!sortedItems.length) {
+          tbody.innerHTML =
+            '<tr><td colspan="5" class="py-5 px-3 text-center text-slate-400">No localidades match the current filter.</td></tr>';
+          return;
+        }
+
+        const topVal = Math.max(...sortedItems.map(getActiveValue), 1);
+
+        tbody.innerHTML = sortedItems
+          .map((item, index) => {
+            const activeVal = getActiveValue(item);
+            const ratio = Math.min(Math.max(activeVal / topVal, 0), 1);
+            const color = getColorByRatio(ratio);
+            const isSelected = item.id === state.selectedId;
+            const rawStr = getRawValue(item).toLocaleString('en-US');
+            const rateStr = getRateValue(item).toLocaleString('en-US', {
+              minimumFractionDigits: 1,
+              maximumFractionDigits: 1
+            });
+            const yoy = Number(getPeriodRecord(item).yoy_pct || 0);
+
+            return `
+              <tr
+                data-id="${escapeHtml(item.id)}"
+                class="breakdown-row cursor-pointer transition ${
+                  isSelected ? 'bg-amber-400/15 text-white' : 'hover:bg-slate-800/70 text-slate-200'
+                }"
+              >
+                <td class="py-2.5 px-3 font-semibold text-slate-400">${index + 1}</td>
+                <td class="py-2.5 px-3 font-bold text-white">
+                  <span class="inline-flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
+                    <span>${escapeHtml(item.name)}</span>
+                  </span>
+                </td>
+                <td class="py-2.5 px-3 text-right font-bold text-white">${state.mode === 'rate' ? rateStr : rawStr}</td>
+                <td class="py-2.5 px-3 text-right text-slate-300">${state.mode === 'rate' ? rawStr : rateStr}</td>
+                <td class="py-2.5 px-3 text-right font-semibold ${yoy <= 0 ? 'text-emerald-400' : 'text-rose-400'}">
+                  ${yoy > 0 ? '+' : ''}${yoy}%
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+
+        tbody.querySelectorAll('.breakdown-row').forEach((tr) => {
+          tr.addEventListener('click', () => {
+            const id = tr.getAttribute('data-id');
+            state.selectedId = id;
+            renderAll();
+            const found = dataset.find((d) => d.id === id);
+            if (found && map && Array.isArray(found.coords)) {
+              map.panTo(found.coords, { animate: true });
+            }
+          });
+        });
+      }
+
+      function renderAll() {
+        const metricLabel = METRIC_INFO[state.metric].label;
+        const modeLabel = state.mode === 'rate' ? 'Rate per 100k' : 'Total Volume';
+        document.getElementById('map-title').textContent = `${metricLabel} — ${modeLabel}`;
+
+        const filtered = getFilteredItems();
+        const sorted = filtered.slice().sort((a, b) => getActiveValue(b) - getActiveValue(a));
+
+        renderKPIs(filtered);
+        renderInspector(sorted);
+        renderBreakdownTable(sorted);
+        renderMap(filtered);
+      }
+
+      // CSV and JSON parsing for custom datasets
+      function showBanner(msg) {
+        document.getElementById('status-banner-text').textContent = msg;
+        document.getElementById('status-banner').classList.remove('hidden');
+      }
+
+      function parseCSVRows(text) {
+        const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        if (lines.length < 2) throw new Error('CSV must include headers and at least one data row.');
+        const headers = lines[0].split(',').map((h) => h.trim().replace(/^"|"$/g, ''));
+        return lines.slice(1).map((line) => {
+          const cols = line.split(',').map((c) => c.trim().replace(/^"|"$/g, ''));
+          const obj = {};
+          headers.forEach((h, i) => {
+            obj[h] = cols[i] ?? '';
+          });
+          return obj;
+        });
+      }
+
+      function normalizeRows(rows) {
+        if (!Array.isArray(rows) || !rows.length) {
+          throw new Error('Uploaded dataset contains no rows.');
+        }
+        const byName = new Map();
+        LOCALIDADES_BASE.forEach((b) => byName.set(b.name.toLowerCase(), b));
+
+        return rows.map((row, idx) => {
+          const name = String(row.localidad || row.name || `Localidad ${idx + 1}`).trim();
+          const base = byName.get(name.toLowerCase());
+          const pop = Number(row.population ?? base?.population ?? 250000);
+          const hurto = Number(row.hurto_personas ?? row.hurto ?? 0);
+          const hom = Number(row.homicidios ?? row.homicidio ?? 0);
+          const alto = Number(row.alto_impacto ?? row.violencia ?? (hurto + hom));
+          const yoy = Number(row.yoy_pct ?? row.yoy ?? -14.0);
+
+          const coords = Array.isArray(row.coords) && row.coords.length === 2
+            ? [Number(row.coords[0]), Number(row.coords[1])]
+            : (base ? base.coords : [BOGOTA_CENTER[0] + (idx - 10) * 0.01, BOGOTA_CENTER[1] + ((idx % 5) - 2) * 0.015]);
+
+          const basePeriod = { hurto_personas: hurto, homicidios: hom, alto_impacto: alto, yoy_pct: yoy };
+
+          return {
+            id: base ? base.id : name.toLowerCase().replace(/[^a-z0-9]+/g, '_'),
+            name: name,
+            coords: coords,
+            population: isNaN(pop) || pop <= 0 ? 250000 : pop,
+            corridors: String(row.corridors || base?.corridors || 'Uploaded dataset entry'),
+            periods: {
+              jan_sep_2026: basePeriod,
+              h1_2026: {
+                hurto_personas: Math.round(hurto * 0.67),
+                homicidios: Math.round(hom * 0.67),
+                alto_impacto: Math.round(alto * 0.67),
+                yoy_pct: yoy
+              },
+              q3_2026_pace: {
+                hurto_personas: Math.round(hurto * 0.33),
+                homicidios: Math.round(hom * 0.33),
+                alto_impacto: Math.round(alto * 0.33),
+                yoy_pct: yoy
+              }
+            }
+          };
+        });
+      }
+
+      function handleFileChange(event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          try {
+            const content = String(e.target.result || '');
+            const rows = file.name.toLowerCase().endsWith('.csv')
+              ? parseCSVRows(content)
+              : (Array.isArray(JSON.parse(content)) ? JSON.parse(content) : JSON.parse(content).data);
+
+            dataset = normalizeRows(rows);
+            state.selectedId = dataset[0]?.id || 'chapinero';
+            renderAll();
+            showBanner(`Loaded "${file.name}" (${dataset.length} records).`);
+          } catch (err) {
+            showBanner(`Failed to load "${file.name}": ${err.message}`);
+          }
+        };
+        reader.readAsText(file);
+        event.target.value = '';
+      }
+
+      function bindEvents() {
+        document.getElementById('metric-select').addEventListener('change', (e) => {
+          state.metric = e.target.value;
+          renderAll();
+        });
+
+        document.getElementById('period-select').addEventListener('change', (e) => {
+          state.period = e.target.value;
+          renderAll();
+        });
+
+        const rawBtn = document.getElementById('mode-raw-btn');
+        const rateBtn = document.getElementById('mode-rate-btn');
+
+        function setMode(nextMode) {
+          state.mode = nextMode;
+          if (nextMode === 'raw') {
+            rawBtn.className = 'py-2 px-2.5 rounded-md text-xs sm:text-sm font-semibold bg-amber-400 text-slate-950 transition cursor-pointer';
+            rateBtn.className = 'py-2 px-2.5 rounded-md text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition cursor-pointer';
+          } else {
+            rateBtn.className = 'py-2 px-2.5 rounded-md text-xs sm:text-sm font-semibold bg-amber-400 text-slate-950 transition cursor-pointer';
+            rawBtn.className = 'py-2 px-2.5 rounded-md text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition cursor-pointer';
+          }
+          renderAll();
+        }
+
+        rawBtn.addEventListener('click', () => setMode('raw'));
+        rateBtn.addEventListener('click', () => setMode('rate'));
+
+        const searchInput = document.getElementById('search-input');
+        const clearBtn = document.getElementById('clear-search-btn');
+
+        searchInput.addEventListener('input', (e) => {
+          state.search = e.target.value;
+          clearBtn.classList.toggle('hidden', !state.search.trim());
+          renderAll();
+        });
+
+        clearBtn.addEventListener('click', () => {
+          searchInput.value = '';
+          state.search = '';
+          clearBtn.classList.add('hidden');
+          renderAll();
+        });
+
+        document.getElementById('reset-view-btn').addEventListener('click', () => {
+          if (map) map.setView(BOGOTA_CENTER, 11, { animate: true });
+        });
+
+        document.getElementById('dataset-file-input').addEventListener('change', handleFileChange);
+
+        document.getElementById('reset-demo-btn').addEventListener('click', () => {
+          dataset = cloneData(LOCALIDADES_BASE);
+          state.selectedId = 'chapinero';
+          document.getElementById('status-banner').classList.add('hidden');
+          renderAll();
+        });
+
+        const modal = document.getElementById('guide-modal');
+        const openModal = () => {
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        };
+        const closeModal = () => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        };
+
+        document.getElementById('open-guide-btn').addEventListener('click', openModal);
+        document.getElementById('close-guide-btn').addEventListener('click', closeModal);
+        document.getElementById('done-guide-btn').addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) closeModal();
+        });
+
+        document.getElementById('copy-template-btn').addEventListener('click', (e) => {
+          const text = document.getElementById('schema-sample-pre').innerText;
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand('copy');
+            e.target.textContent = 'Copied!';
+            setTimeout(() => {
+              e.target.textContent = 'Copy JSON Sample';
+            }, 1800);
+          } catch (_) {}
+          document.body.removeChild(ta);
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        initMap();
+        bindEvents();
+        renderAll();
+      });
+    })();
+  </script>
+</body>
+</html>
